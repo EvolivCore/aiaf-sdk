@@ -296,6 +296,9 @@ class Organization:
     terms: TermsAcceptance | None = None
     #: Set while the organisation is suspended by Evoliv (docs/17).
     suspension: OrgSuspension | None = None
+    #: When an org admin listed the organisation in the public directory (docs/28); absent is
+    #: not listed, which is every organisation until its admin chooses otherwise.
+    directory_listed_at: datetime | None = None
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
     version: int = 1

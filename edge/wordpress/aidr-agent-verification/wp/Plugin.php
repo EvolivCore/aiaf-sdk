@@ -101,6 +101,12 @@ final class Plugin
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
         $requestUri = (string) wp_unslash($_SERVER['REQUEST_URI'] ?? '/');
         $rawPath = (string) (parse_url($requestUri, PHP_URL_PATH) ?? '/');
+
+        // The site's own policy document (AIAF 6.5), when the owner switched it on. Public, the same
+        // for everyone, and answered before any verification: reading it needs no credential.
+        if (PolicyDocument::matches($method, $rawPath) && ($document = PolicyDocument::build($settings)) !== null) {
+            self::servePolicyDocument($document, $method);
+        }
         $sync = self::sync($settings);
 
         $gate = new Gate(
@@ -204,6 +210,20 @@ final class Plugin
             }
             return $response;
         });
+    }
+
+    /** @param array<string, mixed> $document */
+    private static function servePolicyDocument(array $document, string $method): never
+    {
+        $body = (string) wp_json_encode($document, JSON_UNESCAPED_SLASHES);
+        status_header(200);
+        header('Content-Type: application/json');
+        header('Cache-Control: public, max-age=3600');
+        header('Content-Length: ' . strlen($body));
+        if ($method !== 'HEAD') {
+            echo $body;
+        }
+        exit;
     }
 
     private static function refuse(Decision $decision): never

@@ -16,6 +16,13 @@ import {
 import { MalformedToken, RegistryUnavailable } from './util.mjs';
 
 export const DISCOVERY_PATH = '/.well-known/aiaf-registry';
+/** The package's version (test/sync-user-agent.test.mjs keeps it equal to package.json). */
+export const VERSION = '0.2.2';
+/**
+ * What this library calls itself when it fetches trust material: its name and version, as any
+ * HTTP client does, and nothing about the site or the instance running it.
+ */
+export const USER_AGENT = `aidr-verifier-node/${VERSION}`;
 /** How soon to retry after a failed fetch: a failed revocation fetch is time spent not learning. */
 export const RETRY_SECONDS = 15;
 /** At most one out-of-schedule JWKS fetch per this interval, however many unknown kids arrive. */
@@ -93,7 +100,7 @@ export class TrustSync {
     let response;
     try {
       response = await this.fetch(target, { signal: AbortSignal.timeout(this.timeoutMs),
-        headers: { accept: 'application/json' } });
+        headers: { accept: 'application/json', 'user-agent': USER_AGENT } });
     } catch (error) {
       throw new RegistryUnavailable(`GET ${target} failed: ${error.message}`);
     }

@@ -7,7 +7,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-foreach (['Errors', 'Encoding', 'Crypto', 'Verifier', 'Path', 'NonceStore', 'TrustSync', 'Settings', 'Gate'] as $file) {
+foreach (['Errors', 'Encoding', 'Crypto', 'Verifier', 'Path', 'NonceStore', 'TrustSync', 'Settings', 'PolicyDocument', 'Gate'] as $file) {
     require_once "$root/src/$file.php";
 }
 

@@ -699,6 +699,50 @@ A Registry **MUST** publish `/.well-known/aiaf-registry`:
 `assurance_levels_supported` is how an RP learns what a Registry actually enforces, rather than
 what it claims in prose.
 
+### 6.5 Relying Party policy document (optional)
+
+A Relying Party **MAY** publish `/.well-known/aiaf-relying-party` on the origin it verifies agents
+for. It is how a site says, in a form a program can read, that it accepts AIAF agents and on what
+terms (§9.11). Publishing it is never required: a site that verifies and says nothing conforms.
+
+```json
+{
+  "aiaf_relying_party": 1,
+  "registries": ["https://registry.example"],
+  "minimum_assurance": {"agal": 1, "oal": 1, "kal": 0},
+  "contact": "mailto:security@shop.example",
+  "directory_listing": ["https://registry.example"]
+}
+```
+
+| Member | Required | Meaning |
+|---|---|---|
+| `aiaf_relying_party` | Yes | The version of this document. This draft defines `1` |
+| `registries` | Yes | The `issuer` of each Registry on the site's Trust List (§11.2), at least one |
+| `minimum_assurance` | No | The lowest `agal`, `oal`, `kal` and `dal` the site admits. A level left out is `0` |
+| `contact` | No | A `mailto:` or `https:` address for questions about agent access. The site chooses whether to give one |
+| `directory_listing` | No | The Registries the site permits to name it in a public list of verifying sites |
+
+The document is served over HTTPS with `Content-Type: application/json`, to anyone, without
+credentials. A reader **MUST** ignore members it does not know.
+
+The document describes policy; it grants nothing. An agent **MUST NOT** treat it as a promise of
+access, and a site **SHOULD** generate it from the configuration its verifier enforces, so that the
+two cannot drift.
+
+**Listing is consent, and consent is per Registry.**
+
+- A Registry **MUST NOT** name a site in a list of verifying sites unless the site's own document
+  names that Registry's `issuer` in `directory_listing`. `registries` alone is not consent.
+- A Registry **MUST NOT** fetch this document from a site in order to list it unless someone asked
+  it to list that site. It **MUST NOT** crawl for the document, and **MUST NOT** infer that a site
+  verifies from the site's requests for trust material (§6.3).
+- A Registry that lists sites **MUST** fetch each listed site's document again at least every 24
+  hours, and **MUST** remove a site whose document is gone or no longer names the Registry in
+  `directory_listing`.
+- Fetching the document tells the site's server that the Registry asked. It tells the Registry
+  nothing about any agent, so §12.1's test still holds.
+
 ---
 
 ## 7. Accountability: abuse reporting and due process
@@ -895,6 +939,7 @@ A conforming RP **SHOULD**:
 
 10. Enforce replay protection using the signature `nonce`.
 11. Publish the minimum AgAL and DAL it requires per action class, so Operators can self-select.
+    The document in §6.5 is one way to publish the site-wide minimum.
 12. Report abuse to the issuing Registry rather than only blocking. Blocking protects one site;
     reporting protects everyone.
 
@@ -976,6 +1021,8 @@ Therefore, normatively:
   says.
 - A Registry **MUST NOT** require RPs to report verification events (§8.17).
 - A Registry **MUST NOT** condition assurance on traffic access (§8.18).
+- A Registry **MUST NOT** name a site as a Relying Party without that site's own published
+  consent (§6.5).
 
 The test to apply to any proposed extension: *could a Registry answer "which sites did agent A
 visit?"* If yes, the extension is defective.
@@ -1267,6 +1314,7 @@ than an ambiguity.
 | Second-finding Operator-level revocation | §7.6 | Not implemented (SHOULD; manual) |
 | Development identities: `env` claim, 30-day expiry, capability separation | §13.7 | Not implemented |
 | RP behaviour when revocation data goes stale | §6.3 | **Implemented** in all five reference verifiers (Python, Node, Go, PHP, the Worker): agents are refused with `aidr.registry.unavailable` once the newest revocation data held was signed (`iat`) more than 660 s earlier — one 60 s refresh plus 600 s of grace — and anonymous traffic is unaffected. Pinned by shared vectors (`freshness_cases`). §6.3 does not yet state a maximum age; whether it should is open for review |
+| Relying Party policy document, and listing only with the site's published consent | §6.5 | **Implemented**: the Python, Node and Go middlewares and the WordPress plugin serve it when switched on (off by default); the reference Registry lists a site only on request, from the site's own document, and re-checks it daily |
 | AgAL0 for unverified requests regardless of origin | §3.5, §9.13 | Met by the reference RP SDKs, which derive identity only from a verified credential and signature and never consult the request's origin |
 
 ---

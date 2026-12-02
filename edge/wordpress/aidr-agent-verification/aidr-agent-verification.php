@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       AIDR Agent Verification
  * Description:       Verifies AI agents by their AIDR credentials: anonymous visitors pass, invalid agents are refused (401/403), and verified agents are available to your site with their assurance levels.
- * Version:           0.1.3
+ * Version:           0.1.4
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * License:           Apache-2.0
@@ -16,9 +16,9 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const AIDR_PLUGIN_VERSION = '0.1.3';
+const AIDR_PLUGIN_VERSION = '0.1.4';
 
-foreach (['Errors', 'Encoding', 'Crypto', 'Verifier', 'Path', 'NonceStore', 'TrustSync', 'Settings', 'Gate'] as $aidr_file) {
+foreach (['Errors', 'Encoding', 'Crypto', 'Verifier', 'Path', 'NonceStore', 'TrustSync', 'Settings', 'PolicyDocument', 'Gate'] as $aidr_file) {
     require_once __DIR__ . "/src/$aidr_file.php";
 }
 foreach (['Storage', 'Plugin', 'Admin', 'Cli'] as $aidr_file) {

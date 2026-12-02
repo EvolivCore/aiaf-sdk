@@ -73,6 +73,7 @@ from aidr_crypto.signatures import (
 
 from .nonce import MemoryNonceStore, NonceStore
 from .origin import PublicOriginRequired, configured_origins, origin_resolver
+from .policy_document import WELL_KNOWN_PATH, relying_party_response
 from .sync import TrustSync
 from .trust import KeySet, TrustStore
 from .verifier import (
@@ -119,6 +120,15 @@ class RelyingPartyConfig:
 
     required_capabilities: Sequence[str] = ()
     max_upheld_abuse_reports: int | None = None
+
+    #: Serve ``/.well-known/aiaf-relying-party`` (AIAF §6.5): this site's own statement that it
+    #: verifies agents from ``issuer``, with the floors above. Off by default; serving it calls
+    #: nobody. ``policy_contact`` (a mailto: or https:// address) is included only if given.
+    publish_policy: bool = False
+    policy_contact: str | None = None
+    #: With ``publish_policy``: also consent, in that document, to being named in the registry's
+    #: public list of verifying sites. The registry reads the document only when asked to.
+    list_in_directory: bool = False
 
     #: Audience this site accepts for audience-bound credentials. Defaults to ``public_origin``.
     expected_audience: str | None = None
@@ -300,6 +310,8 @@ class AidrMiddleware:
             allow_unknown_revocation=False,
         )
         self.verifier = AgentVerifier(self.trust, policy=self.policy, nonce_seen=_collect_nonce)
+        #: (body, headers) for the site's policy document, or None when it is not published.
+        self.policy_document = relying_party_response(config)
         self._started = False
         self._start_lock = asyncio.Lock()
 
@@ -339,6 +351,13 @@ class AidrMiddleware:
             return
         if scope["type"] != "http":
             await self.app(scope, receive, send)
+            return
+        if (self.policy_document is not None and scope.get("path") == WELL_KNOWN_PATH
+                and scope.get("method") in ("GET", "HEAD")):
+            body, headers = self.policy_document
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(k.encode(), v.encode()) for k, v in headers]})
+            await send({"type": "http.response.body", "body": b"" if scope["method"] == "HEAD" else body})
             return
         if not self._started:
             await self.startup()

@@ -14,6 +14,7 @@
 
 export { aidr } from './src/middleware.mjs';
 export { TrustSync } from './src/sync.mjs';
+export { WELL_KNOWN_PATH as RELYING_PARTY_PATH, relyingPartyDocument } from './src/policy-document.mjs';
 export { compileBypass, isBypassed, normalisePath } from './src/path.mjs';
 export {
   ENFORCE_PUBLIC_ORIGIN, PUBLIC_ORIGIN_ENV, PublicOriginRequired, isLoopbackHost, originResolver,

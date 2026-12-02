@@ -79,7 +79,7 @@ app.add_middleware(AidrMiddleware, config=RelyingPartyConfig(
 <tr><td><b>Go</b></td><td>
 
 ```sh
-go get github.com/evolivcore/aiaf-sdk/go@v0.2.1
+go get github.com/evolivcore/aiaf-sdk/go@v0.2.2
 ```
 </td></tr>
 </table>

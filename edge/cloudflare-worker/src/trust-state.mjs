@@ -18,6 +18,10 @@ import { TrustStore } from './verifier.mjs';
 const REVOCATION_REFRESH_MS = 60 * 1000;
 const JWKS_REFRESH_MS = 60 * 60 * 1000;
 const KEY_REFRESH_MIN_INTERVAL_MS = 60 * 1000;
+/** The Worker's version (test keeps it equal to package.json). */
+export const VERSION = '0.1.5';
+/** Its name and version when it fetches trust material; nothing about the site or the deployment. */
+export const USER_AGENT = `aidr-worker/${VERSION}`;
 
 const originOf = (url) => {
   const parsed = new URL(url);
@@ -25,7 +29,7 @@ const originOf = (url) => {
 };
 
 async function getJson(url, what) {
-  const response = await fetch(url, { redirect: 'manual', headers: { accept: 'application/json' } });
+  const response = await fetch(url, { redirect: 'manual', headers: { accept: 'application/json', 'user-agent': USER_AGENT } });
   if (response.status !== 200) {
     throw new RegistryUnavailable(`${what}: GET ${url} returned HTTP ${response.status}`);
   }

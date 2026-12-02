@@ -9,6 +9,16 @@ import (
 	"time"
 )
 
+// Version is this module's version. UserAgent is what a site should send as User-Agent when it
+// fetches the registry's JWKS and revocation feed for this verifier (the package makes no request
+// itself): the library's name and version, and nothing about the site or the instance.
+//
+//	request.Header.Set("User-Agent", aidr.UserAgent)
+const (
+	Version   = "0.2.2"
+	UserAgent = "aidr-verifier-go/" + Version
+)
+
 const (
 	JWKSRefreshSeconds       = 3600
 	RevocationRefreshSeconds = 60

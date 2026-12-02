@@ -28,6 +28,12 @@ The decision runs on `plugins_loaded` at priority −1000: before themes and bef
 3. A private registry CA goes in `wp-config.php`, never in the database:
    `define('AIDR_REGISTRY_CA_FILE', '/path/to/ca.pem');`
 
+4. **Optional: say that you verify.** *Publish `/.well-known/aiaf-relying-party`* (off by default)
+   serves your registry and floors as JSON an agent builder can read (AIAF §6.5). A second
+   tick-box adds your consent to be named in the registry's public list of verifying sites; then
+   ask once: `POST <issuer>/v1/sites {"domain": "example.com"}`. The file calls nobody, and the
+   registry reads it only when asked. Your web server must pass `/.well-known/` to WordPress.
+
 ## How it is sealed
 
 - **Verification** is a PHP port of the SDK verifiers (libsodium for Ed25519, OpenSSL for ES256).

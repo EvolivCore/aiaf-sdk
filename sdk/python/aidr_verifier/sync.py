@@ -60,6 +60,14 @@ class Endpoints:
     revocation_delta: str
 
 
+def user_agent() -> str:
+    """What this library calls itself when it fetches trust material: its name and version, as
+    any HTTP client does, and nothing about the site or the instance running it."""
+    from . import __version__
+
+    return f"aidr-verifier-python/{__version__}"
+
+
 class TrustSync:
     """Background refresh of one :class:`TrustStore` from one registry."""
 
@@ -148,7 +156,8 @@ class TrustSync:
         return self._client
 
     async def _get_json(self, url: str, **params: Any) -> dict[str, Any]:
-        response = await self._http().get(url, params=params or None)
+        response = await self._http().get(url, params=params or None,
+                                          headers={"User-Agent": user_agent()})
         if response.status_code != 200:
             raise RegistryUnavailable(f"GET {url} returned HTTP {response.status_code}", url=url)
         body = response.json()

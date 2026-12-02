@@ -15,6 +15,10 @@ limit: every plan has all four (security visibility is not sold).
 Revised 2026-10-18 (docs/14): Developer holds 1 agent, a new Team plan 3, Pro 20. Organisations
 that exist already keep the numbers stored on them; only a change of plan brings the new ones.
 
+Revised 2026-10-23 (docs/28, the pivot): never charge per agent. Open (``free``) holds 5 agents;
+Team and Business (``pro``; only its display name changed) hold any number. Members still follow
+the plan: Open 3, Team 10, Business 25.
+
 Nothing here removes anything. A lower limit refuses the next agent, member or export; it never
 touches the agents and members an organisation already has, and the ledger is never trimmed.
 """
@@ -41,11 +45,11 @@ class PlanLimits:
 
 
 PLAN_LIMITS: dict[OrgTier, PlanLimits] = {
-    OrgTier.FREE: PlanLimits(agents=1, members=3, issuance_per_agent_per_hour=20,
+    OrgTier.FREE: PlanLimits(agents=5, members=3, issuance_per_agent_per_hour=20,
                              audit_window_days=30, audit_export_entries=0),
-    OrgTier.TEAM: PlanLimits(agents=3, members=5, issuance_per_agent_per_hour=100,
+    OrgTier.TEAM: PlanLimits(agents=None, members=10, issuance_per_agent_per_hour=100,
                              audit_window_days=90, audit_export_entries=1000),
-    OrgTier.PRO: PlanLimits(agents=20, members=25, issuance_per_agent_per_hour=100,
+    OrgTier.PRO: PlanLimits(agents=None, members=25, issuance_per_agent_per_hour=100,
                             audit_window_days=365, audit_export_entries=5000),
     OrgTier.ENTERPRISE: PlanLimits(agents=None, members=None, issuance_per_agent_per_hour=100,
                                    audit_window_days=None, audit_export_entries=None),

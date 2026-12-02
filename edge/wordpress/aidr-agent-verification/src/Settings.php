@@ -24,6 +24,10 @@ final class Settings
         'blocked_domains' => [],
         'max_upheld_abuse_reports' => null,
         'log_retention_days' => 30,
+        // /.well-known/aiaf-relying-party (AIAF 6.5). Both off unless the owner switches them on.
+        'publish_policy' => false,
+        'policy_contact' => '',
+        'list_in_directory' => false,
     ];
 
     /**
@@ -74,7 +78,27 @@ final class Settings
         $limit = $raw['max_upheld_abuse_reports'] ?? null;
         $out['max_upheld_abuse_reports'] = ($limit === null || $limit === '') ? null : max(0, (int) $limit);
         $out['log_retention_days'] = max(1, min(365, (int) ($raw['log_retention_days'] ?? 30)));
+
+        $out['publish_policy'] = self::flag($raw['publish_policy'] ?? false);
+        $contact = trim((string) ($raw['policy_contact'] ?? ''));
+        if ($contact !== '' && (preg_match('~^(mailto:|https://)\S+$~', $contact) !== 1 || strlen($contact) > 320)) {
+            $errors[] = 'The policy contact must be a mailto: or https:// address; it was dropped.';
+            $contact = '';
+        }
+        $out['policy_contact'] = $contact;
+        $out['list_in_directory'] = self::flag($raw['list_in_directory'] ?? false);
+        if ($out['list_in_directory'] && !$out['publish_policy']) {
+            // Consent to be listed lives in the published document: without it there is nothing to read.
+            $errors[] = 'Listing needs the policy document to be published; listing was switched off.';
+            $out['list_in_directory'] = false;
+        }
         return $out;
+    }
+
+    /** A checkbox or a stored boolean: only an explicit yes is on. */
+    private static function flag(mixed $value): bool
+    {
+        return $value === true || $value === 1 || $value === '1' || $value === 'on';
     }
 
     /** @return list<string> */

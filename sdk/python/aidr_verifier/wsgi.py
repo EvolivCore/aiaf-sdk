@@ -39,6 +39,7 @@ from typing import Any
 from urllib.parse import quote
 
 from .asgi import AidrIdentity, AidrMiddleware, RelyingPartyConfig
+from .policy_document import WELL_KNOWN_PATH
 
 logger = logging.getLogger("aidr.middleware")
 
@@ -63,6 +64,15 @@ class BackgroundGate:
         except Exception as exc:  # noqa: BLE001 - agents get 503 until trust arrives
             logger.warning("AIDR: first trust load did not finish (%s); agent requests get 503 "
                            "until it does", exc)
+
+    def policy_document(self, environ: dict[str, Any]) -> tuple[bytes, list[tuple[str, str]]] | None:
+        """(body, headers) when this request is for the site's published policy document
+        (``publish_policy``, AIAF §6.5); None otherwise, and always None when it is off."""
+        document = self.engine.policy_document
+        if (document is None or environ.get("REQUEST_METHOD") not in ("GET", "HEAD")
+                or environ.get("PATH_INFO") != WELL_KNOWN_PATH or environ.get("SCRIPT_NAME")):
+            return None
+        return document
 
     def decide(self, environ: dict[str, Any]) -> tuple[AidrIdentity, tuple[int, str, str] | None]:
         future = asyncio.run_coroutine_threadsafe(self.engine._authenticate(scope_from(environ)),  # noqa: SLF001
@@ -128,6 +138,11 @@ class AidrWSGIMiddleware:
         self.gate = BackgroundGate(config)
 
     def __call__(self, environ: dict[str, Any], start_response: Any) -> Any:
+        document = self.gate.policy_document(environ)
+        if document is not None:
+            body, headers = document
+            start_response("200 OK", headers)
+            return [b"" if environ.get("REQUEST_METHOD") == "HEAD" else body]
         identity, refusal = self.gate.decide(environ)
         if refusal is not None:
             status, headers, body = self.gate.refusal(*refusal)

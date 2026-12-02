@@ -62,6 +62,13 @@ aidr({
 `verified-only` with no `verifiedOnlyPaths` refuses people too. Paths are matched whole, after
 decoding and resolving dot segments; a path that cannot be read unambiguously counts as protected.
 
+**Saying that you verify (optional, off by default).** `publishPolicy: true` serves
+`/.well-known/aiaf-relying-party`: your registry and the `minAgal` / `minOal` / `minKal` you set,
+as JSON an agent builder can read (AIAF §6.5). `policyContact` adds a `mailto:` or `https://`
+address. `listInDirectory: true` also puts your consent in that file to be named in the registry's
+public list of verifying sites; then ask once: `POST <issuer>/v1/sites {"domain": "shop.example"}`.
+Serving the file calls nobody, and the registry reads it only when asked.
+
 An audience-bound credential is checked against the site being visited (or `publicOrigin`).
 Replay protection is in memory, which is right for one process; several processes behind a
 balancer pass a shared `nonceStore` (any object with `check(nonce)` returning `false` for a repeat).

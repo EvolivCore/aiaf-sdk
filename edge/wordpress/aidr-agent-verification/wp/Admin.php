@@ -151,6 +151,12 @@ final class Admin
                     <tr><th><label for="aidr-domains">Blocked organisations (by proven domain)</label></th>
                         <td><textarea id="aidr-domains" rows="2" class="large-text code" name="<?php echo esc_attr(Settings::OPTION); ?>[blocked_domains]"><?php echo $list($settings['blocked_domains']); ?></textarea>
                         <p class="description">Blocking only an agent identifier is evaded by registering another agent; a domain the organisation proved is not.</p></td></tr>
+                    <tr><th>Policy document</th>
+                        <td><label><input type="checkbox" name="<?php echo esc_attr(Settings::OPTION); ?>[publish_policy]" value="1" <?php checked(!empty($settings['publish_policy'])); ?>> Publish <code>/.well-known/aiaf-relying-party</code></label>
+                        <p class="description">Off by default. When on, this site states publicly that it verifies agents from the registry above, with the floors set here. It contacts nobody. Your web server must pass <code>/.well-known/</code> requests to WordPress.</p>
+                        <p><label for="aidr-policy-contact">Contact (optional)</label><br><input id="aidr-policy-contact" type="text" class="regular-text code" name="<?php echo esc_attr(Settings::OPTION); ?>[policy_contact]" value="<?php echo esc_attr($settings['policy_contact']); ?>" placeholder="mailto:security@example.com"></p>
+                        <p><label><input type="checkbox" name="<?php echo esc_attr(Settings::OPTION); ?>[list_in_directory]" value="1" <?php checked(!empty($settings['list_in_directory'])); ?>> Also allow the registry to name this site in its public list of verifying sites</label></p>
+                        <p class="description">This adds your consent to the document. The registry reads it only when asked: after saving, request the listing once from the registry (<code>POST /v1/sites</code> with your domain). Untick and save to withdraw; the registry removes the site at its next daily check, or at once if you ask it again.</p></td></tr>
                     <tr><th><label for="aidr-retention">Log retention (days)</label></th>
                         <td><input id="aidr-retention" type="number" min="1" max="365" name="<?php echo esc_attr(Settings::OPTION); ?>[log_retention_days]" value="<?php echo (int) $settings['log_retention_days']; ?>"></td></tr>
                 </table>

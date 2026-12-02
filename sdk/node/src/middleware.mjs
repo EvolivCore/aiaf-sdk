@@ -29,6 +29,7 @@ import {
   AgentRevoked, AidrError, AssuranceTooLow, CapabilityDenied, PolicyViolation, RegistryUnavailable,
   UnknownIssuer,
 } from './util.mjs';
+import { relyingPartyDocument, servePolicyDocument } from './policy-document.mjs';
 import { AgentVerifier, MAX_REVOCATION_AGE_SECONDS } from './verifier.mjs';
 
 const AGENT_HEADERS = [CREDENTIAL_HEADER, SIGNATURE_HEADER, SIGNATURE_INPUT_HEADER].map((h) => h.toLowerCase());
@@ -47,12 +48,19 @@ const FORBIDDEN = [AgentRevoked, AssuranceTooLow, CapabilityDenied, PolicyViolat
  * @param {number} [options.minAgal] @param {number} [options.minOal] @param {number} [options.minKal]
  * @param {string[]} [options.requiredCapabilities]
  * @param {'https'|'http'} [options.scheme]  when publicOrigin is not set; default 'https'
+ * @param {boolean} [options.publishPolicy]  serve /.well-known/aiaf-relying-party (AIAF 6.5): this
+ *                                           site's statement that it verifies agents from `issuer`,
+ *                                           with the floors above. Off by default; calls nobody
+ * @param {string} [options.policyContact]   a mailto: or https:// address to include in it
+ * @param {boolean} [options.listInDirectory] with publishPolicy: also consent, in that document, to
+ *                                           being named in the registry's list of verifying sites
  */
 export function aidr({
   issuer, publicOrigin = null, mode = 'open', verifiedOnlyPaths = null, bypass = [],
   minAgal = 0, minOal = 0, minKal = 0, requiredCapabilities = [], scheme = 'https',
   nonceStore = null, sync = null, fetch: fetchImpl = undefined, clock = () => new Date(),
   maxRevocationAgeSeconds = MAX_REVOCATION_AGE_SECONDS,
+  publishPolicy = false, policyContact = null, listInDirectory = false,
 } = {}) {
   if (!issuer) throw new Error('aidr(): issuer is required, e.g. https://api.evolivcore.com');
   if (mode !== 'open' && mode !== 'verified-only') throw new Error('aidr(): mode must be "open" or "verified-only"');
@@ -61,6 +69,8 @@ export function aidr({
     if (!Number.isInteger(value) || value < 0 || value > 3) throw new Error(`aidr(): ${name} must be 0-3`);
   }
   const originFor = originResolver({ publicOrigin, scheme });
+  const policyDocument = relyingPartyDocument({ issuer, minAgal, minOal, minKal, publishPolicy, policyContact, listInDirectory });
+  const policyBody = policyDocument === null ? null : JSON.stringify(policyDocument);
   const bypassRules = compileBypass(bypass);
   const protectedRules = verifiedOnlyPaths ? compileBypass(verifiedOnlyPaths) : null;
   const isVerifiedOnly = (path) => {
@@ -93,6 +103,7 @@ export function aidr({
       res.end(JSON.stringify({ error: code, reason }));
     };
 
+    if (servePolicyDocument(policyBody, req, res, rawPath)) return undefined;
     if (isBypassed(bypassRules, rawPath)) return pass({ status: 'bypassed' });
 
     const headers = {};

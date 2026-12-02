@@ -46,6 +46,14 @@ class AidrMiddleware:
     def __call__(self, request: Any) -> Any:
         from django.http import HttpResponse
 
+        document = self.gate.policy_document(request.META)
+        if document is not None:
+            body, headers = document
+            response = HttpResponse(b"" if request.method == "HEAD" else body, status=200)
+            for name, value in headers:
+                if name != "content-length":
+                    response[name] = value
+            return response
         identity, refusal = self.gate.decide(request.META)
         if refusal is not None:
             status, headers, body = self.gate.refusal(*refusal)
